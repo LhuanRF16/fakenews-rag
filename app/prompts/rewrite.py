@@ -88,6 +88,9 @@ QUERY_REWRITE_PROMPT = """
 
     - Não amplie desnecessariamente o escopo da busca.
 
+    - A consulta reescrita deve estar sempre em português
+    do Brasil, independentemente do idioma da entrada. 
+
     EXEMPLO 1:
 
     Pergunta:

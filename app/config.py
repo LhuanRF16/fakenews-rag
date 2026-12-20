@@ -11,7 +11,7 @@ AGENT_FILES = ("SOUL.md", "AGENTS.md", "VERIFICATION.md")
 NEWS_JSON_PATH = BASE_DIR / "data" / "news_articles.json"
 
 # Modelos
-LLM_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
+LLM_MODEL = "openrouter/free"
 EMBEDDING_MODEL = "text-embedding-3-small"
 EMBEDDING_DIMENSIONS = 1536
 

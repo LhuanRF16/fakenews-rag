@@ -2,6 +2,8 @@ import time
 
 from fastapi import APIRouter, HTTPException
 
+from langchain_core.messages import HumanMessage, AIMessage
+
 from app.config import LLM_MODEL, EMBEDDING_MODEL
 from app.agent.graph import graph, config
 from app.api.schemas import ChatCompletionRequest
@@ -9,6 +11,10 @@ from app.api.schemas import ChatCompletionRequest
 
 router = APIRouter()
 
+
+# ============================================================
+# ENDPOINT RAIZ
+# ============================================================
 
 @router.get("/")
 def root():
@@ -21,19 +27,29 @@ def root():
     }
 
 
+# ============================================================
+# LISTAR MODELOS
+# ============================================================
+
 @router.get("/v1/models")
 def list_models():
 
     return {
         "object": "list",
-        "data": [{
-            "id": "rag-g1",
-            "object": "model",
-            "created": int(time.time()),
-            "owned_by": "rag-g1"
-        }]
+        "data": [
+            {
+                "id": "rag-g1",
+                "object": "model",
+                "created": int(time.time()),
+                "owned_by": "rag-g1"
+            }
+        ]
     }
 
+
+# ============================================================
+# IDENTIFICAR REQUISIÇÕES INTERNAS DO OPEN WEBUI
+# ============================================================
 
 def is_openwebui_internal_request(question: str):
 
@@ -49,26 +65,65 @@ def is_openwebui_internal_request(question: str):
         "JSON format:"
     ]
 
-    for marker in internal_markers:
+    return any(
+        marker in question
+        for marker in internal_markers
+    )
 
-        if marker in question:
-            return True
 
-    return False
+# ============================================================
+# FORMATO OPENAI-COMPATIBLE
+# ============================================================
 
+def completion(answer, completion_id="rag-g1-completion"):
+
+    return {
+        "id": completion_id,
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": "rag-g1",
+        "choices": [
+            {
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": answer
+                },
+                "finish_reason": "stop"
+            }
+        ]
+    }
+
+
+# ============================================================
+# ENDPOINT CHAT COMPLETIONS
+# ============================================================
 
 @router.post("/v1/chat/completions")
 def chat_completions(request: ChatCompletionRequest):
 
     try:
 
-        question = ""
+        # IDENTIFICAR A ÚLTIMA PERGUNTA
 
-        for message in reversed(request.messages):
+        latest_user_index = next(
+            (
+                i for i in range(len(request.messages) - 1, -1, -1)
+                if request.messages[i].role == "user"
+            ),
+            None
+        )
 
-            if message.role == "user":
-                question = message.content
-                break
+        if latest_user_index is None:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Nenhuma pergunta do usuário foi encontrada."
+            )
+
+        question = request.messages[
+            latest_user_index
+        ].content.strip()
 
         if not question:
 
@@ -77,56 +132,52 @@ def chat_completions(request: ChatCompletionRequest):
                 detail="Nenhuma pergunta do usuário foi encontrada."
             )
 
+        # IGNORAR REQUISIÇÕES INTERNAS
+
         if is_openwebui_internal_request(question):
 
-            return {
-                "id": "rag-g1-internal",
-                "object": "chat.completion",
-                "created": int(time.time()),
-                "model": "rag-g1",
-                "choices": [{
-                    "index": 0,
-                    "message": {
-                        "role": "assistant",
-                        "content": " "
-                    },
-                    "finish_reason": "stop"
-                }]
-            }
+            return completion(" ", "rag-g1-internal")
 
-        print("\n\n========================================")
+        # PREPARAR HISTÓRICO
+
+        history = []
+
+        for message in request.messages[:latest_user_index]:
+
+            if message.role == "user":
+
+                history.append(
+                    HumanMessage(content=message.content)
+                )
+
+            elif message.role == "assistant":
+
+                history.append(
+                    AIMessage(content=message.content)
+                )
+
+        print("\n========================================")
         print("PERGUNTA DO USUÁRIO")
         print("========================================")
         print(question)
         print("========================================")
 
+        # EXECUTAR AGENTE
+
         result = graph.invoke(
             {
                 "question": question,
+                "messages": history,
                 "relevant_chunks": [],
                 "answer": ""
             },
             config
         )
 
-        answer = result["answer"]
-
-        return {
-            "id": "rag-g1-completion",
-            "object": "chat.completion",
-            "created": int(time.time()),
-            "model": "rag-g1",
-            "choices": [{
-                "index": 0,
-                "message": {
-                    "role": "assistant",
-                    "content": answer
-                },
-                "finish_reason": "stop"
-            }]
-        }
+        return completion(result["answer"])
 
     except HTTPException:
+
         raise
 
     except Exception as e:
@@ -139,5 +190,5 @@ def chat_completions(request: ChatCompletionRequest):
 
         raise HTTPException(
             status_code=500,
-            detail=str(e)
-        )
+            detail="Não foi possível concluir a resposta."
+        ) from e
