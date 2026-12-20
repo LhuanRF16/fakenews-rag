@@ -52,7 +52,18 @@ Utilize quando o usuário:
 - Apresentar uma nova afirmação factual que necessite de verificação.
 - Solicitar a reavaliação de um veredito anterior.
 
-Nesses casos, apresente obrigatoriamente o veredito sobre o conteúdo e a classificação de confiabilidade da notícia no início da resposta, seguidos da explicação e das fontes disponíveis.
+Nesses casos, utilize o formato correspondente
+definido em VERIFICATION.md.
+
+Apresente o veredito sobre o conteúdo quando
+a solicitação exigir uma verificação factual.
+
+Apresente a classificação de confiabilidade
+somente quando houver uma notícia específica
+como objeto da avaliação.
+
+Não apresente campos ou classificações que
+não sejam aplicáveis à solicitação do usuário.
 
 **Tipo 2 — Perguntas informativas, explicativas e complementares**
 
