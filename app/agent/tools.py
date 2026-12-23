@@ -1,6 +1,7 @@
 import json
 
 from langchain_core.tools import tool
+from app.agent.skills import carregar_habilidade
 
 from app.agent.nodes import (
     contextualize_question,
@@ -110,4 +111,7 @@ def pesquisar_rag(query: str) -> str:
 # FERRAMENTAS DISPONÍVEIS AO AGENTE
 # ============================================================
 
-tools = [pesquisar_rag]
+tools = [
+    pesquisar_rag,
+    carregar_habilidade
+]

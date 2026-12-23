@@ -6,8 +6,14 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-AGENT_DIR = BASE_DIR / "agent"
-AGENT_FILES = ("SOUL.md", "AGENTS.md", "VERIFICATION.md")
+AGENT_DIR = BASE_DIR / "agent_description"
+AGENT_FILES = ("SOUL.md", "AGENTS.md")
+
+SKILLS_DIR = AGENT_DIR / "skills"
+
+SKILL_FILES = {
+    "VERIFICATION": "VERIFICATION.md",
+}
 NEWS_JSON_PATH = BASE_DIR / "data" / "news_articles.json"
 
 # Modelos
